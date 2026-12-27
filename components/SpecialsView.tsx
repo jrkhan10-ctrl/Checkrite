@@ -12,6 +12,7 @@ import {
   Trophy,
   CheckCircle2,
   MessageCircle,
+  UploadCloud,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -25,23 +26,35 @@ import {
   type StoreBranch,
 } from '@/lib/checkrite-data';
 import { CheckriteLogo } from './CheckriteLogo';
+import type { UploadedCatalogue } from './CatalogueUploadModal';
+import { UploadedCataloguesSection } from './UploadedCataloguesSection';
 
 interface SpecialsViewProps {
   selectedStore: StoreBranch;
   shoppingList: ShoppingListItem[];
   competitionEntries: CompetitionEntry[];
+  uploadedCatalogues: UploadedCatalogue[];
+  cataloguesLoading: boolean;
+  cataloguesError: string | null;
   onAddProduct: (product: ProductItem) => void;
   onUpdateQty: (productId: string, delta: number) => void;
   onOpenCompetition: () => void;
+  onOpenUploadCatalogue: () => void;
+  onDeleteCatalogue: (id: number) => Promise<void>;
 }
 
 export function SpecialsView({
   selectedStore,
   shoppingList,
   competitionEntries,
+  uploadedCatalogues,
+  cataloguesLoading,
+  cataloguesError,
   onAddProduct,
   onUpdateQty,
   onOpenCompetition,
+  onOpenUploadCatalogue,
+  onDeleteCatalogue,
 }: SpecialsViewProps) {
   const [pageIndex, setPageIndex] = useState(0);
   const [zoomed, setZoomed] = useState(false);
@@ -79,23 +92,34 @@ export function SpecialsView({
           })}
         </div>
 
-        <button
-          type="button"
-          onClick={() => setZoomed((prev) => !prev)}
-          className="min-h-[40px] px-3.5 rounded-full bg-[#072959] border border-white/25 text-xs font-bold text-white hover:bg-[#0A346F] inline-flex items-center gap-1.5 cursor-pointer"
-        >
-          {zoomed ? (
-            <>
-              <ZoomOut className="w-4 h-4 text-[#A9E348]" />
-              Standard view
-            </>
-          ) : (
-            <>
-              <ZoomIn className="w-4 h-4 text-[#A9E348]" />
-              Larger prices
-            </>
-          )}
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onOpenUploadCatalogue}
+            className="min-h-[40px] px-3.5 rounded-full bg-[#B2E84A] hover:bg-[#9FD936] text-[#072654] text-xs font-extrabold inline-flex items-center gap-1.5 shadow-sm cursor-pointer transition-colors"
+          >
+            <UploadCloud className="w-4 h-4" />
+            Upload Catalogue
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setZoomed((prev) => !prev)}
+            className="min-h-[40px] px-3.5 rounded-full bg-[#072959] border border-white/25 text-xs font-bold text-white hover:bg-[#0A346F] inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            {zoomed ? (
+              <>
+                <ZoomOut className="w-4 h-4 text-[#A9E348]" />
+                Standard view
+              </>
+            ) : (
+              <>
+                <ZoomIn className="w-4 h-4 text-[#A9E348]" />
+                Larger prices
+              </>
+            )}
+          </button>
+        </div>
       </div>
 
       {/* Digital 4-Page Catalogue Container */}
@@ -286,6 +310,15 @@ export function SpecialsView({
           </span>
         </div>
       </div>
+
+      {/* Uploaded PDF & Image Catalogues */}
+      <UploadedCataloguesSection
+        catalogues={uploadedCatalogues}
+        loading={cataloguesLoading}
+        error={cataloguesError}
+        onOpenUpload={onOpenUploadCatalogue}
+        onDelete={onDeleteCatalogue}
+      />
 
       {/* Win a Bakkie Competition Card */}
       <section className="rounded-[22px] border-[2px] border-[#B6EC4B] bg-gradient-to-r from-[#8D0C10] via-[#B81419] to-[#E31E24] text-white overflow-hidden shadow-[0_0_16px_rgba(140,198,63,0.3)]">

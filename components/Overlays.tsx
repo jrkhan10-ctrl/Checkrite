@@ -16,6 +16,7 @@ import {
   MessageCircle,
   Globe,
   Smartphone,
+  UploadCloud,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import type { User } from 'firebase/auth';
@@ -112,6 +113,7 @@ interface NavigationDrawerProps {
   onNavigate: (tab: TabId) => void;
   onOpenCompetition: () => void;
   onOpenAbout: () => void;
+  onOpenUploadCatalogue: () => void;
   onToggleNotify: () => void;
 }
 
@@ -128,6 +130,7 @@ export function NavigationDrawer({
   onNavigate,
   onOpenCompetition,
   onOpenAbout,
+  onOpenUploadCatalogue,
   onToggleNotify,
 }: NavigationDrawerProps) {
   return (
@@ -278,6 +281,21 @@ export function NavigationDrawer({
                 <BookOpen className="w-6 h-6 text-[#A4DF46] shrink-0" />
                 <span className="text-[19px] font-bold text-white leading-snug">
                   Leaflets &amp; Specials
+                </span>
+              </button>
+
+              {/* Upload Catalogue */}
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenUploadCatalogue();
+                }}
+                className="w-full py-4 border-b border-white/15 flex items-center gap-4 text-left hover:bg-white/5 px-1 rounded-lg transition-colors cursor-pointer"
+              >
+                <UploadCloud className="w-6 h-6 text-[#A4DF46] shrink-0" />
+                <span className="text-[19px] font-bold text-white leading-snug">
+                  Upload Catalogue
                 </span>
               </button>
 

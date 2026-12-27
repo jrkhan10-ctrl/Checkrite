@@ -26,7 +26,7 @@ import {
   type ShoppingListItem,
   type TabId,
 } from '@/lib/checkrite-data';
-import { db } from '@/lib/firebase';
+import { authFetch, db } from '@/lib/firebase';
 import { handleFirestoreError, OperationType } from '@/lib/firestore-errors';
 import { useFirebaseAuth } from './FirebaseProvider';
 import { BottomNav, TopHeader } from './HeaderAndNav';
@@ -43,6 +43,10 @@ import {
   RegionPickerModal,
   ToastBanner,
 } from './Overlays';
+import {
+  CatalogueUploadModal,
+  type UploadedCatalogue,
+} from './CatalogueUploadModal';
 import { MapsQuotaBanner, MapsQuotaGuard } from './MapsQuotaGuard';
 
 const STORAGE_KEY = 'checkrite_app_state_v2';
@@ -87,6 +91,10 @@ export function CheckriteApp({ mapsApiKey = '' }: CheckriteAppProps) {
   const [regionPickerOpen, setRegionPickerOpen] = useState(false);
   const [competitionOpen, setCompetitionOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
+  const [uploadModalOpen, setUploadModalOpen] = useState(false);
+  const [uploadedCatalogues, setUploadedCatalogues] = useState<UploadedCatalogue[]>([]);
+  const [cataloguesLoading, setCataloguesLoading] = useState(false);
+  const [cataloguesError, setCataloguesError] = useState<string | null>(null);
   const [pushBannerVisible, setPushBannerVisible] = useState(false);
   const [mapsQuotaExceeded, setMapsQuotaExceeded] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -172,11 +180,51 @@ export function CheckriteApp({ mapsApiKey = '' }: CheckriteAppProps) {
         setRegionPickerOpen(false);
         setCompetitionOpen(false);
         setAboutOpen(false);
+        setUploadModalOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
+
+  // Load uploaded catalogues from Cloud SQL API
+  useEffect(() => {
+    if (!authReady) return;
+    let cancelled = false;
+    const isAuthenticated = Boolean(user);
+
+    async function loadCatalogues() {
+      try {
+        const response = isAuthenticated
+          ? await authFetch('/api/catalogues')
+          : await fetch('/api/catalogues');
+        const payload = (await response.json()) as {
+          catalogues?: UploadedCatalogue[];
+          error?: string;
+        };
+        if (cancelled) return;
+        if (!response.ok) {
+          setCataloguesError(payload.error || 'Could not load uploaded catalogues.');
+          return;
+        }
+        setCataloguesError(null);
+        setUploadedCatalogues(payload.catalogues ?? []);
+      } catch {
+        if (!cancelled) {
+          setCataloguesError('Unable to reach the catalogue service right now.');
+        }
+      } finally {
+        if (!cancelled) {
+          setCataloguesLoading(false);
+        }
+      }
+    }
+
+    void loadCatalogues();
+    return () => {
+      cancelled = true;
+    };
+  }, [authReady, user]);
 
   // Hydrate & ensure Firestore user profile + isolated private/info when authenticated
   const uid = user?.emailVerified ? user.uid : null;
@@ -719,6 +767,29 @@ export function CheckriteApp({ mapsApiKey = '' }: CheckriteAppProps) {
     showToast('Giveaway entry saved');
   };
 
+  const handleCatalogueUploaded = (catalogue: UploadedCatalogue) => {
+    setUploadedCatalogues((prev) => [catalogue, ...prev]);
+    setActiveTab('specials');
+    showToast(`Uploaded "${catalogue.title}"`);
+  };
+
+  const handleDeleteCatalogue = async (id: number) => {
+    try {
+      const response = await authFetch(`/api/catalogues/${id}`, {
+        method: 'DELETE',
+      });
+      const payload = (await response.json()) as { error?: string };
+      if (!response.ok) {
+        showToast(payload.error || 'Could not delete catalogue');
+        return;
+      }
+      setUploadedCatalogues((prev) => prev.filter((item) => item.id !== id));
+      showToast('Catalogue removed');
+    } catch {
+      showToast('Sign in to remove your catalogue');
+    }
+  };
+
   const isHome = activeTab === 'home';
 
   return (
@@ -799,9 +870,14 @@ export function CheckriteApp({ mapsApiKey = '' }: CheckriteAppProps) {
               selectedStore={selectedStore}
               shoppingList={shoppingList}
               competitionEntries={competitionEntries}
+              uploadedCatalogues={uploadedCatalogues}
+              cataloguesLoading={cataloguesLoading}
+              cataloguesError={cataloguesError}
               onAddProduct={handleAddProduct}
               onUpdateQty={handleUpdateQtyByProduct}
               onOpenCompetition={() => setCompetitionOpen(true)}
+              onOpenUploadCatalogue={() => setUploadModalOpen(true)}
+              onDeleteCatalogue={handleDeleteCatalogue}
             />
           </div>
         )}
@@ -902,6 +978,7 @@ export function CheckriteApp({ mapsApiKey = '' }: CheckriteAppProps) {
         onNavigate={handleNavigate}
         onOpenCompetition={() => setCompetitionOpen(true)}
         onOpenAbout={() => setAboutOpen(true)}
+        onOpenUploadCatalogue={() => setUploadModalOpen(true)}
         onToggleNotify={handleToggleNotify}
       />
 
@@ -922,6 +999,16 @@ export function CheckriteApp({ mapsApiKey = '' }: CheckriteAppProps) {
         onSignIn={handleSignIn}
         onSubmitEntry={handleSubmitCompetition}
         onClose={() => setCompetitionOpen(false)}
+      />
+
+      <CatalogueUploadModal
+        open={uploadModalOpen}
+        selectedStore={selectedStore}
+        user={user}
+        signingIn={signingIn}
+        onSignIn={handleSignIn}
+        onUploaded={handleCatalogueUploaded}
+        onClose={() => setUploadModalOpen(false)}
       />
 
       <AboutModal
