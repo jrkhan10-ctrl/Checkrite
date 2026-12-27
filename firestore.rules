@@ -1,0 +1,335 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------- Shared Hardened Primitives ----------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidRegion(region) {
+      return region in [
+        'Free State',
+        'KwaZulu-Natal',
+        'Gauteng',
+        'Eastern Cape',
+        'Limpopo',
+        'Mpumalanga',
+        'North West',
+        'Northern Cape',
+        'Western Cape'
+      ];
+    }
+
+    function isValidOptionalString(data, field, maxLen) {
+      return !(field in data)
+        || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidOptionalNumber(data, field, minVal, maxVal) {
+      return !(field in data)
+        || (data[field] is number && data[field] >= minVal && data[field] <= maxVal);
+    }
+
+    // ---------- Entity Validation Blueprints ----------
+    function isValidUserPreference(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'selectedRegion',
+          'selectedStoreId',
+          'notifyEnabled',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'displayName',
+          'selectedRegion',
+          'selectedStoreId',
+          'notifyEnabled',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidOptionalString(data, 'displayName', 100)
+        && (!('displayName' in data) || data.displayName.size() >= 1)
+        && data.selectedRegion is string
+        && isValidRegion(data.selectedRegion)
+        && data.selectedStoreId is string
+        && data.selectedStoreId.size() >= 1
+        && data.selectedStoreId.size() <= 64
+        && data.selectedStoreId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.notifyEnabled is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivateInfo(data) {
+      return data.keys().hasAll(['ownerId', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'email', 'createdAt', 'updatedAt'])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 160
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidShoppingListItem(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'name',
+          'price',
+          'quantity',
+          'checked',
+          'custom',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'productId',
+          'name',
+          'size',
+          'price',
+          'wasPrice',
+          'quantity',
+          'checked',
+          'custom',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && (
+          !('productId' in data)
+          || (
+            data.productId is string
+            && data.productId.size() >= 1
+            && data.productId.size() <= 80
+            && data.productId.matches('^[a-zA-Z0-9_\\-]+$')
+          )
+        )
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 120
+        && isValidOptionalString(data, 'size', 40)
+        && data.price is number
+        && data.price >= 0
+        && data.price <= 50000
+        && isValidOptionalNumber(data, 'wasPrice', 0, 50000)
+        && data.quantity is number
+        && data.quantity >= 1
+        && data.quantity <= 99
+        && data.checked is bool
+        && data.custom is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCompetitionEntry(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'fullName',
+          'phone',
+          'receiptNumber',
+          'branchName',
+          'region',
+          'status',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'fullName',
+          'phone',
+          'receiptNumber',
+          'branchName',
+          'region',
+          'status',
+          'createdAt'
+        ])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.fullName is string
+        && data.fullName.size() >= 2
+        && data.fullName.size() <= 100
+        && data.phone is string
+        && data.phone.size() >= 7
+        && data.phone.size() <= 24
+        && data.phone.matches('^[0-9+\\-()\\s]+$')
+        && data.receiptNumber is string
+        && data.receiptNumber.size() >= 4
+        && data.receiptNumber.size() <= 40
+        && data.receiptNumber.matches('^[A-Za-z0-9\\-_]+$')
+        && data.branchName is string
+        && data.branchName.size() >= 2
+        && data.branchName.size() <= 80
+        && data.region is string
+        && isValidRegion(data.region)
+        && data.status == 'submitted'
+        && data.createdAt is timestamp;
+    }
+
+    function parentUserExists(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId));
+    }
+
+    // ---------- /users/{userId} ----------
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isVerifiedOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidUserPreference(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidUserPreference(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update region or store branch
+          incoming().diff(existing()).affectedKeys().hasOnly(['selectedRegion', 'selectedStoreId', 'updatedAt'])
+          // Action: Update notification toggle
+          || incoming().diff(existing()).affectedKeys().hasOnly(['notifyEnabled', 'updatedAt'])
+          // Action: Update display profile + preferences
+          || incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'selectedRegion', 'selectedStoreId', 'notifyEnabled', 'updatedAt'])
+        );
+
+      allow delete: if isValidId(userId) && isVerifiedOwner(userId);
+
+      // ---------- /users/{userId}/private/info (Isolated PII) ----------
+      match /private/{docId} {
+        allow get: if isValidId(userId)
+          && isValidId(docId)
+          && docId == 'info'
+          && isVerifiedOwner(userId);
+        allow list: if false;
+
+        allow create: if isValidId(userId)
+          && isValidId(docId)
+          && docId == 'info'
+          && isVerifiedOwner(userId)
+          && isValidUserPrivateInfo(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+
+        allow update: if isValidId(userId)
+          && isValidId(docId)
+          && docId == 'info'
+          && isVerifiedOwner(userId)
+          && isValidUserPrivateInfo(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updatedAt'])
+          && parentUserExists(userId);
+
+        allow delete: if isValidId(userId)
+          && isValidId(docId)
+          && docId == 'info'
+          && isVerifiedOwner(userId);
+      }
+
+      // ---------- /users/{userId}/shoppingList/{itemId} ----------
+      match /shoppingList/{itemId} {
+        allow get: if isValidId(userId)
+          && isValidId(itemId)
+          && isVerifiedOwner(userId);
+
+        allow list: if isVerifiedOwner(userId)
+          && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidId(itemId)
+          && isVerifiedOwner(userId)
+          && isValidShoppingListItem(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+
+        allow update: if isValidId(userId)
+          && isValidId(itemId)
+          && isVerifiedOwner(userId)
+          && isValidShoppingListItem(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId)
+          && (
+            // Action: Update quantity
+            incoming().diff(existing()).affectedKeys().hasOnly(['quantity', 'updatedAt'])
+            // Action: Toggle checked state
+            || incoming().diff(existing()).affectedKeys().hasOnly(['checked', 'updatedAt'])
+            // Action: Update quantity and checked state together
+            || incoming().diff(existing()).affectedKeys().hasOnly(['quantity', 'checked', 'updatedAt'])
+          );
+
+        allow delete: if isValidId(userId)
+          && isValidId(itemId)
+          && isVerifiedOwner(userId)
+          && parentUserExists(userId);
+      }
+
+      // ---------- /users/{userId}/competitionEntries/{entryId} (Immutable PII) ----------
+      match /competitionEntries/{entryId} {
+        allow get: if isValidId(userId)
+          && isValidId(entryId)
+          && isVerifiedOwner(userId);
+
+        allow list: if isVerifiedOwner(userId)
+          && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidId(entryId)
+          && isVerifiedOwner(userId)
+          && isValidCompetitionEntry(incoming())
+          && incoming().createdAt == request.time
+          && parentUserExists(userId);
+
+        // Terminal submitted entries cannot be altered or erased by clients
+        allow update: if false;
+        allow delete: if false;
+      }
+    }
+  }
+}

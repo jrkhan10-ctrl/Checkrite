@@ -1,0 +1,6 @@
+{
+  "name": "Checkrite — Real Value Everyday",
+  "description": "Browse weekly Checkrite store leaflets, festive specials, promotions, departments, shopping lists, and store locations across KZN.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

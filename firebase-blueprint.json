@@ -1,0 +1,265 @@
+{
+  "entities": {
+    "UserPreference": {
+      "title": "UserPreference",
+      "description": "Private user account preferences for Checkrite including selected region, home branch, and deal notification opt-in.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owning user.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name shown in the signed-in drawer profile.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "selectedRegion": {
+          "type": "string",
+          "description": "Preferred Checkrite province/region.",
+          "enum": [
+            "Free State",
+            "KwaZulu-Natal",
+            "Gauteng",
+            "Eastern Cape",
+            "Limpopo",
+            "Mpumalanga",
+            "North West",
+            "Northern Cape",
+            "Western Cape"
+          ]
+        },
+        "selectedStoreId": {
+          "type": "string",
+          "description": "Preferred Checkrite store branch identifier.",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "notifyEnabled": {
+          "type": "boolean",
+          "description": "Whether push deal notifications are opted in."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "selectedRegion",
+        "selectedStoreId",
+        "notifyEnabled",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Isolated private PII record for the authenticated Checkrite shopper.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owning user.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "User email address isolated from public reads.",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": ["ownerId", "email", "createdAt", "updatedAt"]
+    },
+    "ShoppingListItem": {
+      "title": "ShoppingListItem",
+      "description": "A single grocery or custom item inside a user's Checkrite shopping list subcollection.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the list owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "productId": {
+          "type": "string",
+          "description": "Optional catalog product identifier.",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Item display title.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "size": {
+          "type": "string",
+          "description": "Optional pack size label.",
+          "maxLength": 40
+        },
+        "price": {
+          "type": "number",
+          "description": "Unit price in South African Rand (ZAR)."
+        },
+        "wasPrice": {
+          "type": "number",
+          "description": "Optional regular price before discount."
+        },
+        "quantity": {
+          "type": "number",
+          "description": "Positive integer quantity (1 to 99)."
+        },
+        "checked": {
+          "type": "boolean",
+          "description": "Whether the shopper checked off this item."
+        },
+        "custom": {
+          "type": "boolean",
+          "description": "True if user entered a freeform custom item."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "price",
+        "quantity",
+        "checked",
+        "custom",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CompetitionEntry": {
+      "title": "CompetitionEntry",
+      "description": "A user's private till-slip entry for the Knorrox & Checkrite Win a Bakkie competition.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the entrant.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Entrant full name.",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "phone": {
+          "type": "string",
+          "description": "Entrant contact phone number.",
+          "minLength": 7,
+          "maxLength": 24,
+          "pattern": "^[0-9+\\-()\\s]+$"
+        },
+        "receiptNumber": {
+          "type": "string",
+          "description": "Alphanumeric till slip receipt number.",
+          "minLength": 4,
+          "maxLength": 40,
+          "pattern": "^[A-Za-z0-9\\-_]+$"
+        },
+        "branchName": {
+          "type": "string",
+          "description": "Participating Checkrite branch name.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "region": {
+          "type": "string",
+          "description": "Region of the participating branch.",
+          "enum": [
+            "Free State",
+            "KwaZulu-Natal",
+            "Gauteng",
+            "Eastern Cape",
+            "Limpopo",
+            "Mpumalanga",
+            "North West",
+            "Northern Cape",
+            "Western Cape"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "description": "Immutable submission status recorded at entry time.",
+          "enum": ["submitted"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server submission timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "fullName",
+        "phone",
+        "receiptNumber",
+        "branchName",
+        "region",
+        "status",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserPreference" },
+      "description": "Stores each authenticated user's region, preferred Checkrite branch, and push notification toggle."
+    },
+    "/users/{userId}/private/info": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Isolated private PII document containing the signed-in user's email address."
+    },
+    "/users/{userId}/shoppingList/{itemId}": {
+      "schema": { "$ref": "#/entities/ShoppingListItem" },
+      "description": "Per-user shopping list items synced in real time across devices."
+    },
+    "/users/{userId}/competitionEntries/{entryId}": {
+      "schema": { "$ref": "#/entities/CompetitionEntry" },
+      "description": "Per-user private Win a Bakkie competition entries containing contact PII."
+    }
+  }
+}
